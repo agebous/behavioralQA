@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Product Designer — Behavioral Q&A · 2026-06-03-c</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=DM+Mono:wght@400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'DM Sans', sans-serif; background: #f8f7f4; color: #1a1a18; min-height: 100vh; display: flex; flex-direction: column; }
+    header { padding: 2.5rem 2rem 1.5rem; max-width: 680px; margin: 0 auto; width: 100%; }
+    .eyebrow { font-size: 11px; font-family: 'DM Mono', monospace; letter-spacing: 0.1em; color: #9a9a94; text-transform: uppercase; margin-bottom: 0.4rem; }
+    h1 { font-size: clamp(20px, 3.5vw, 28px); font-weight: 500; line-height: 1.2; margin-bottom: 0.3rem; }
+    .subtitle { font-size: 14px; color: #5a5a56; }
+
+    .version-tag {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 10px; font-family: 'DM Mono', monospace;
+      background: #f0efe9; border: 0.5px solid rgba(0,0,0,0.12);
+      border-radius: 99px; padding: 3px 10px; color: #9a9a94;
+      margin-top: 0.6rem; cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+      user-select: none;
+    }
+    .version-tag:hover { background: #e8e7e0; color: #5a5a56; border-color: rgba(0,0,0,0.2); }
+    .version-tag i { font-size: 11px; }
+
+    main { flex: 1; max-width: 680px; margin: 0 auto; width: 100%; padding: 0 2rem 2rem; display: flex; flex-direction: column; }
+
+    .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; gap: 10px; }
+    .progress-row { display: flex; align-items: center; gap: 10px; flex: 1; }
+    .progress-label { font-size: 12px; color: #9a9a94; font-family: 'DM Mono', monospace; white-space: nowrap; }
+    .progress-bar { flex: 1; height: 3px; background: #e8e7e0; border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; background: #185FA5; border-radius: 99px; transition: width 0.3s ease; }
+    .top-actions { display: flex; gap: 8px; flex-shrink: 0; }
+    .btn-icon { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 7px 14px; border-radius: 99px; cursor: pointer; font-family: 'DM Sans', sans-serif; white-space: nowrap; transition: background 0.15s; }
+    .btn-export { border: 0.5px solid rgba(0,0,0,0.18); background: #fff; color: #5a5a56; }
+    .btn-export:hover { background: #f0efe9; }
+    .btn-export.copied { background: #eaf3de; color: #3b6d11; border-color: #c0dd97; }
+    .btn-add { border: none; background: #185FA5; color: #fff; }
+    .btn-add:hover { background: #1252a0; }
+
+    .card-stage { position: relative; margin-bottom: 1.5rem; padding-right: 16px; min-height: 280px; }
+    .card-ghost2 { position: absolute; top: 8px; left: 12px; right: 0; bottom: -10px; background: #e8e7e0; border: 0.5px solid rgba(0,0,0,0.08); border-radius: 16px; z-index: 0; transition: opacity 0.3s; pointer-events: none; }
+    .card-ghost { position: absolute; top: 4px; left: 6px; right: -4px; bottom: -5px; background: #f0efe9; border: 0.5px solid rgba(0,0,0,0.1); border-radius: 16px; z-index: 1; transition: opacity 0.3s; pointer-events: none; }
+    .card-stage.expanded .card-ghost, .card-stage.expanded .card-ghost2 { opacity: 0; }
+    .card-wrapper { position: relative; z-index: 2; }
+    .card { background: #fff; border: 0.5px solid rgba(0,0,0,0.15); border-radius: 16px; padding: 2.25rem 2rem 1.75rem; display: flex; flex-direction: column; cursor: grab; min-height: 280px; transition: transform 0.35s cubic-bezier(.4,0,.2,1), opacity 0.35s cubic-bezier(.4,0,.2,1); will-change: transform, opacity; }
+    .card:active { cursor: grabbing; }
+    .card.dragging { transition: none !important; }
+    .card.slide-from-right { animation: fromRight 0.35s cubic-bezier(.4,0,.2,1) forwards; }
+    .card.slide-from-left  { animation: fromLeft  0.35s cubic-bezier(.4,0,.2,1) forwards; }
+    .card.slide-to-left    { animation: toLeft    0.3s  cubic-bezier(.4,0,.2,1) forwards; }
+    .card.slide-to-right   { animation: toRight   0.3s  cubic-bezier(.4,0,.2,1) forwards; }
+    @keyframes fromRight { from { transform: translateX(60px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    @keyframes fromLeft  { from { transform: translateX(-60px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    @keyframes toLeft    { from { transform: translateX(0); opacity: 1; } to { transform: translateX(-80px) rotate(-5deg); opacity: 0; } }
+    @keyframes toRight   { from { transform: translateX(0); opacity: 1; } to { transform: translateX(80px) rotate(5deg); opacity: 0; } }
+
+    .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 1rem; }
+    .card-meta { font-size: 10px; font-family: 'DM Mono', monospace; letter-spacing: 0.09em; text-transform: uppercase; color: #9a9a94; }
+    .manage-btn { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; padding: 4px 10px; border-radius: 99px; border: 0.5px solid rgba(0,0,0,0.15); background: #f8f7f4; color: #5a5a56; cursor: pointer; font-family: 'DM Sans', sans-serif; flex-shrink: 0; transition: background 0.1s; user-select: none; }
+    .manage-btn:hover { background: #f0efe9; }
+    .card-q { font-size: 22px; font-weight: 500; color: #1a1a18; line-height: 1.35; flex: 1; user-select: none; }
+    .answer-wrap { overflow: hidden; max-height: 0; opacity: 0; transition: max-height 0.4s cubic-bezier(.4,0,.2,1), opacity 0.3s, margin-top 0.3s; }
+    .answer-wrap.open { max-height: 1000px; opacity: 1; margin-top: 1.5rem; }
+    .answer-inner { background: #E6F1FB; border-left: 2px solid #B5D4F4; border-radius: 0 10px 10px 0; padding: 1.1rem 1.25rem; font-size: 1rem; color: #3a3a38; line-height: 1.8; }
+    .card-footer { margin-top: 1.5rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .reveal-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 6px 14px; border-radius: 99px; border: 0.5px solid rgba(0,0,0,0.18); background: #fff; color: #5a5a56; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: background 0.15s; user-select: none; }
+    .reveal-btn:hover { background: #f0efe9; }
+    .reveal-btn.active { background: #E6F1FB; color: #185FA5; border-color: #B5D4F4; }
+    .tag { font-size: 11px; font-weight: 500; padding: 3px 10px; border-radius: 99px; background: #f0efe9; color: #5a5a56; border: 0.5px solid rgba(0,0,0,0.1); cursor: pointer; font-family: 'DM Sans', sans-serif; transition: background 0.1s; }
+    .tag:hover { border-color: rgba(0,0,0,0.2); }
+    .tag.active { background: #E6F1FB; color: #185FA5; border-color: #B5D4F4; }
+
+    .nav-row { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 1.5rem; }
+    .nav-btn { width: 42px; height: 42px; border-radius: 50%; border: 0.5px solid rgba(0,0,0,0.18); background: #fff; color: #5a5a56; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.1s; }
+    .nav-btn:hover { background: #f0efe9; }
+    .nav-hint { font-size: 12px; color: #9a9a94; font-family: 'DM Mono', monospace; }
+
+    .no-results { display: none; text-align: center; padding: 3rem; font-size: 14px; color: #9a9a94; }
+    .search-area { border-top: 0.5px solid rgba(0,0,0,0.1); padding-top: 1rem; }
+    .search-wrap { position: relative; }
+    .search-wrap i { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); font-size: 16px; color: #9a9a94; pointer-events: none; }
+    .search-wrap input { width: 100%; height: 40px; padding: 0 12px 0 36px; border: 0.5px solid rgba(0,0,0,0.18); border-radius: 10px; background: #fff; color: #1a1a18; font-size: 14px; font-family: 'DM Sans', sans-serif; outline: none; transition: border-color 0.15s; }
+    .search-wrap input:focus { border-color: #185FA5; }
+    .search-wrap input::placeholder { color: #9a9a94; }
+    .hint-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 0.65rem; }
+    .hint-chip { font-size: 11px; padding: 3px 10px; border-radius: 99px; background: #f0efe9; color: #9a9a94; border: 0.5px solid rgba(0,0,0,0.1); cursor: pointer; font-family: 'DM Sans', sans-serif; transition: color 0.1s; }
+    .hint-chip:hover { color: #5a5a56; }
+    footer { text-align: center; padding: 1.5rem; font-size: 11px; font-family: 'DM Mono', monospace; color: #9a9a94; border-top: 0.5px solid rgba(0,0,0,0.08); margin-top: auto; }
+
+    /* Modals */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 100; align-items: center; justify-content: center; padding: 1rem; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: #fff; border-radius: 16px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; box-shadow: 0 8px 40px rgba(0,0,0,0.15); }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 1.5rem 1.5rem 0; }
+    .modal-title { font-size: 17px; font-weight: 500; color: #1a1a18; }
+    .modal-close { width: 32px; height: 32px; border-radius: 50%; border: 0.5px solid rgba(0,0,0,0.15); background: #f8f7f4; color: #5a5a56; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.1s; }
+    .modal-close:hover { background: #f0efe9; }
+    .modal-body { padding: 1.25rem 1.5rem; }
+    .form-group { margin-bottom: 1.1rem; }
+    .form-label { display: block; font-size: 12px; font-weight: 500; color: #5a5a56; margin-bottom: 0.4rem; letter-spacing: 0.02em; }
+    .form-input { width: 100%; border: 0.5px solid rgba(0,0,0,0.18); border-radius: 10px; padding: 10px 12px; font-size: 14px; font-family: 'DM Sans', sans-serif; color: #1a1a18; background: #fff; outline: none; transition: border-color 0.15s; }
+    .form-input:focus { border-color: #185FA5; }
+    .form-textarea { width: 100%; border: 0.5px solid rgba(0,0,0,0.18); border-radius: 10px; padding: 10px 12px; font-size: 14px; font-family: 'DM Sans', sans-serif; color: #1a1a18; background: #fff; outline: none; transition: border-color 0.15s; resize: vertical; min-height: 80px; overflow-y: auto; }
+    .form-textarea:focus { border-color: #185FA5; }
+    .textarea-wrap { position: relative; }
+    .resize-handle { width: 100%; height: 18px; display: flex; align-items: center; justify-content: center; cursor: ns-resize; color: #c8c7c0; margin-top: -2px; border: 0.5px solid rgba(0,0,0,0.1); border-top: none; border-radius: 0 0 10px 10px; background: #faf9f6; transition: background 0.1s, color 0.1s; user-select: none; }
+    .resize-handle:hover { background: #f0efe9; color: #9a9a94; }
+    .resize-handle i { font-size: 14px; pointer-events: none; }
+    .form-hint { font-size: 11px; color: #9a9a94; margin-top: 0.35rem; }
+    .modal-footer { padding: 1rem 1.5rem 1.5rem; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 0.5px solid rgba(0,0,0,0.08); margin-top: 0.5rem; }
+    .modal-footer-right { display: flex; gap: 8px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 8px 18px; border-radius: 99px; cursor: pointer; font-family: 'DM Sans', sans-serif; border: none; transition: background 0.15s; }
+    .btn-ghost { background: transparent; border: 0.5px solid rgba(0,0,0,0.18); color: #5a5a56; }
+    .btn-ghost:hover { background: #f0efe9; }
+    .btn-primary { background: #185FA5; color: #fff; }
+    .btn-primary:hover { background: #1252a0; }
+    .btn-danger { background: #fff; color: #c0392b; border: 0.5px solid rgba(192,57,43,0.3); }
+    .btn-danger:hover { background: #fff5f5; }
+    .delete-confirm { display: none; background: #fff5f5; border: 0.5px solid rgba(192,57,43,0.2); border-radius: 10px; padding: 1rem; margin: 0 1.5rem 1rem; font-size: 13px; color: #5a5a56; line-height: 1.6; }
+    .delete-confirm.show { display: block; }
+    .delete-confirm strong { color: #c0392b; }
+
+    /* Changelog modal */
+    .changelog-entry { margin-bottom: 1.5rem; }
+    .changelog-entry:last-child { margin-bottom: 0; }
+    .changelog-ver { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-family: 'DM Mono', monospace; background: #f0efe9; border: 0.5px solid rgba(0,0,0,0.1); border-radius: 99px; padding: 2px 10px; color: #5a5a56; margin-bottom: 0.6rem; }
+    .changelog-ver.latest { background: #E6F1FB; color: #185FA5; border-color: #B5D4F4; }
+    .changelog-ver.latest::after { content: 'latest'; font-size: 9px; background: #185FA5; color: #fff; border-radius: 99px; padding: 1px 6px; margin-left: 2px; }
+    .changelog-list { list-style: none; padding: 0; }
+    .changelog-list li { font-size: 14px; color: #3a3a38; line-height: 1.6; padding: 0.3rem 0; display: flex; gap: 8px; }
+    .changelog-list li::before { content: '—'; color: #c8c7c0; flex-shrink: 0; }
+    .changelog-divider { border: none; border-top: 0.5px solid rgba(0,0,0,0.08); margin: 1.25rem 0; }
+
+    @media (max-width: 600px) {
+      header, main { padding-left: 1.25rem; padding-right: 1.25rem; }
+      .card { padding: 1.5rem; }
+      .card-q { font-size: 18px; }
+      .btn-export span.label { display: none; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <p class="eyebrow">Interview Prep</p>
+  <h1>Product Designer — Behavioral Q&A</h1>
+  <p class="subtitle">Swipe through cards, filter by tag, or search below.</p>
+  <button class="version-tag" onclick="openChangelog()">
+    <i class="ti ti-history"></i> 2026-06-03-c
+  </button>
+</header>
+<main>
+  <div class="top-bar">
+    <div class="progress-row">
+      <span class="progress-label" id="prog-label">1 of 11</span>
+      <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:9%"></div></div>
+      <span class="progress-label" id="filtered-label">11 total</span>
+    </div>
+    <div class="top-actions">
+      <button class="btn-icon btn-export" id="export-btn" onclick="exportCards()">
+        <i class="ti ti-clipboard"></i><span class="label"> Copy Q&As</span>
+      </button>
+      <button class="btn-icon btn-add" onclick="openAdd()">
+        <i class="ti ti-plus"></i><span class="label"> Add new</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="card-stage" id="card-stage">
+    <div class="card-ghost2"></div>
+    <div class="card-ghost"></div>
+    <div class="card-wrapper">
+      <div class="card" id="card">
+        <div class="card-top">
+          <div class="card-meta" id="card-meta"></div>
+          <button class="manage-btn" onclick="openManage()"><i class="ti ti-pencil"></i> Edit</button>
+        </div>
+        <div class="card-q" id="card-q"></div>
+        <div class="answer-wrap" id="answer-wrap">
+          <div class="answer-inner" id="answer-inner"></div>
+        </div>
+        <div class="card-footer">
+          <button class="reveal-btn" id="reveal-btn" onclick="toggleAnswer()">
+            <i class="ti ti-eye"></i> Show answer <i class="ti ti-chevron-down" style="font-size:12px"></i>
+          </button>
+          <div id="card-tags" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="no-results" id="no-results">No cards match that search.</div>
+
+  <div class="nav-row">
+    <button class="nav-btn" onclick="go(-1)" aria-label="Previous card"><i class="ti ti-arrow-left"></i></button>
+    <span class="nav-hint">swipe or use arrows</span>
+    <button class="nav-btn" onclick="go(1)" aria-label="Next card"><i class="ti ti-arrow-right"></i></button>
+  </div>
+
+  <div class="search-area">
+    <div class="search-wrap">
+      <i class="ti ti-search"></i>
+      <input type="text" id="search" placeholder="Search by keyword or tag…" oninput="onSearch()" />
+    </div>
+    <div class="hint-chips" id="hint-chips"></div>
+  </div>
+</main>
+
+<footer>kenomine.io — interview prep · 2026-06-03-c</footer>
+
+<!-- Changelog Modal -->
+<div class="modal-overlay" id="changelog-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">What's changed</span>
+      <button class="modal-close" onclick="closeModal('changelog-modal')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="changelog-entry">
+        <div class="changelog-ver latest">2026-06-03-c</div>
+        <ul class="changelog-list">
+          <li>Version pill is now interactive — opens this changelog</li>
+          <li>Changelog modal shows release history per version</li>
+        </ul>
+      </div>
+      <hr class="changelog-divider" />
+      <div class="changelog-entry">
+        <div class="changelog-ver">2026-06-03-b</div>
+        <ul class="changelog-list">
+          <li>Renamed export button to "Copy Q&As"</li>
+          <li>Question and answer fields are now drag-expandable in edit mode</li>
+          <li>Smooth card swipe animation rewrite — no more glitching</li>
+        </ul>
+      </div>
+      <hr class="changelog-divider" />
+      <div class="changelog-entry">
+        <div class="changelog-ver">2026-06-03-a</div>
+        <ul class="changelog-list">
+          <li>First versioned release from snapshot import</li>
+          <li>Add, edit, and delete cards via form modals</li>
+          <li>LocalStorage persistence across sessions</li>
+          <li>Flashcard swipe navigation with stack effect</li>
+          <li>Search bar with keyword hint chips</li>
+          <li>Tag filtering with active pill indicator</li>
+        </ul>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <div></div>
+      <div class="modal-footer-right">
+        <button class="btn btn-ghost" onclick="closeModal('changelog-modal')">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Modal -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Add new question</span>
+      <button class="modal-close" onclick="closeModal('add-modal')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <input class="form-input" id="add-category" placeholder="e.g. Tradeoffs, Leadership, Research…" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Question</label>
+        <div class="textarea-wrap">
+          <textarea class="form-textarea" id="add-question" placeholder="Write the interview question…" style="min-height:80px"></textarea>
+          <div class="resize-handle" data-target="add-question"><i class="ti ti-grip-horizontal"></i></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Answer <span style="font-weight:400;color:#9a9a94">(optional)</span></label>
+        <div class="textarea-wrap">
+          <textarea class="form-textarea" id="add-answer" placeholder="Write your answer…" style="min-height:120px"></textarea>
+          <div class="resize-handle" data-target="add-answer"><i class="ti ti-grip-horizontal"></i></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tags</label>
+        <input class="form-input" id="add-tags" placeholder="e.g. tradeoffs, fintech, process" />
+        <p class="form-hint">Comma-separated keywords</p>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <div></div>
+      <div class="modal-footer-right">
+        <button class="btn btn-ghost" onclick="closeModal('add-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveAdd()"><i class="ti ti-check"></i> Add card</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="manage-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Edit card</span>
+      <button class="modal-close" onclick="closeModal('manage-modal')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <input class="form-input" id="edit-category" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Question</label>
+        <div class="textarea-wrap">
+          <textarea class="form-textarea" id="edit-question" style="min-height:80px"></textarea>
+          <div class="resize-handle" data-target="edit-question"><i class="ti ti-grip-horizontal"></i></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Answer <span style="font-weight:400;color:#9a9a94">(optional)</span></label>
+        <div class="textarea-wrap">
+          <textarea class="form-textarea" id="edit-answer" style="min-height:120px"></textarea>
+          <div class="resize-handle" data-target="edit-answer"><i class="ti ti-grip-horizontal"></i></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tags</label>
+        <input class="form-input" id="edit-tags" />
+        <p class="form-hint">Comma-separated keywords</p>
+      </div>
+    </div>
+    <div class="delete-confirm" id="delete-confirm">
+      <strong>Delete this card?</strong> This can't be undone.
+      <div style="display:flex;gap:8px;margin-top:0.75rem">
+        <button class="btn btn-ghost" style="font-size:12px;padding:5px 12px" onclick="cancelDelete()">Cancel</button>
+        <button class="btn btn-danger" style="font-size:12px;padding:5px 12px" onclick="confirmDelete()">Yes, delete</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" onclick="promptDelete()"><i class="ti ti-trash"></i> Delete</button>
+      <div class="modal-footer-right">
+        <button class="btn btn-ghost" onclick="closeModal('manage-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveEdit()"><i class="ti ti-check"></i> Save changes</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_DATA = [{"category":"Ambiguity & decision-making","q":"Tell me about a time you had to make a significant design decision with incomplete information. How did you approach it and what was the outcome?","a":"In the Citibank Mobile Portfolio Builder project, I faced this constantly — we were designing for investment-novice users inside InvestCloud's third-party framework, with Citibank-approved securities as our only asset palette. We didn't have direct user research access early on, so I drew on analogous patterns from onboarding flows in fintech apps and ran lightweight assumptions mapping with the team. I documented our key unknowns, prioritized the ones with highest design impact, and proposed low-fidelity decision checkpoints so the Creative Director and researcher could validate directional calls before they calcified into component specs. The outcome was a launch-ready flow that cleared Citibank's compliance review on the first pass — partly because we'd baked in room for pivots before getting locked into hi-fi.","tags":["ambiguity","decision-making","research","constraints","fintech","process"]},{"category":"Tradeoffs","q":"Describe a situation where you had to make a design tradeoff between business goals and user needs. How did you decide, and what was the outcome?","a":"There are times when business priorities and ideal user experience don't fully align and you have to find a middle path. At PayPal we were migrating high-value merchants from an acquired product. They wanted a full onboarding but these were busy merchants, churn risk was real. So I kept the migration minimal and familiar, leveraging their existing product knowledge, then introduced a post-migration experience from day 1 to 30 that gradually surfaced new value. Business got their launch, merchants got something that respected their time.","tags":["tradeoffs","business-vs-user","stakeholder-management","migration","onboarding","paypal"]},{"category":"Cross-functional collaboration","q":"Describe a situation where design and engineering were in conflict over what was feasible. How did you navigate it?","a":"","tags":["engineering","collaboration","constraints","cross-functional","tradeoffs"]},{"category":"Failure & learning","q":"Tell me about a design that didn't land the way you expected. What happened and what did you take away from it?","a":"","tags":["failure","learning","iteration","humility","growth"]},{"category":"Research & insight","q":"Walk me through a time when user research changed the direction of your design. What did you find and how did it reshape your approach?","a":"","tags":["research","user-insight","pivoting","discovery","process"]},{"category":"Metrics & impact","q":"How have you measured the success of your designs? Tell me about a project where you tied design decisions to measurable outcomes.","a":"","tags":["metrics","impact","data","outcomes","kpis"]},{"category":"Complexity & systems","q":"Tell me about the most complex design system or information architecture problem you've worked on. How did you bring order to it?","a":"","tags":["complexity","systems-thinking","IA","scale","structure"]},{"category":"Leadership & mentorship","q":"Describe a time you elevated the quality of design work on your team — either through critique, mentorship, or process changes.","a":"Here's the updated Answer","tags":["leadership","mentorship","design-culture","feedback","senior-skills"]},{"category":"Prioritization","q":"Tell me about a time you had too many competing design priorities and not enough time. How did you decide what to focus on?","a":"","tags":["prioritization","time-management","tradeoffs","scope","process"]},{"category":"Accessibility & inclusion","q":"Walk me through how you've approached accessibility in a past project. Where did it create tension and how did you resolve it?","a":"","tags":["accessibility","inclusion","wcag","compliance","user-needs"]},{"category":"Product sense","q":"Tell me about a time you identified a product opportunity that wasn't on the roadmap. How did you make the case for it?","a":"","tags":["product-sense","proactivity","roadmap","influence","business-impact"]}];
+
+const HINTS = ["ambiguity","tradeoffs","research","leadership","paypal","fintech","metrics","failure","process","stakeholder-management"];
+const STORAGE_KEY = 'qa_cards_2026-06-03-c';
+
+function loadData() {
+  try { const s = localStorage.getItem(STORAGE_KEY); return s ? JSON.parse(s) : DEFAULT_DATA; }
+  catch(e) { return DEFAULT_DATA; }
+}
+function saveData() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(DATA)); } catch(e) {}
+}
+
+let DATA = loadData();
+let deck = [...DATA], idx = 0, answerOpen = false, activeTag = null, searchQuery = '';
+let navigating = false;
+const cardEl = document.getElementById('card');
+const stageEl = document.getElementById('card-stage');
+
+function buildDeck() {
+  deck = DATA.filter(item => {
+    const matchTag = !activeTag || item.tags.includes(activeTag);
+    const q = searchQuery;
+    const matchSearch = !q || item.q.toLowerCase().includes(q) || item.a.toLowerCase().includes(q) || item.category.toLowerCase().includes(q) || item.tags.some(t => t.toLowerCase().includes(q));
+    return matchTag && matchSearch;
+  });
+}
+
+function populateCard(item) {
+  document.getElementById('card-meta').textContent = item.category;
+  document.getElementById('card-q').textContent = item.q;
+  document.getElementById('answer-inner').textContent = item.a || 'Answer not yet added.';
+  document.getElementById('answer-wrap').className = 'answer-wrap';
+  stageEl.classList.remove('expanded');
+  answerOpen = false;
+  const rb = document.getElementById('reveal-btn');
+  rb.className = 'reveal-btn';
+  rb.innerHTML = '<i class="ti ti-eye"></i> Show answer <i class="ti ti-chevron-down" style="font-size:12px"></i>';
+  rb.style.display = item.a ? 'inline-flex' : 'none';
+  document.getElementById('card-tags').innerHTML = item.tags.map(t =>
+    `<span class="tag${t===activeTag?' active':''}" onclick="filterTag('${t}')">${t}</span>`
+  ).join('');
+}
+
+function renderCard(direction) {
+  const noRes = document.getElementById('no-results'), navRow = document.querySelector('.nav-row');
+  if (deck.length === 0) { noRes.style.display='block'; stageEl.style.display='none'; navRow.style.visibility='hidden'; updateProgress(); return; }
+  noRes.style.display = 'none'; stageEl.style.display = 'block'; navRow.style.visibility = 'visible';
+  if (idx >= deck.length) idx = deck.length - 1;
+  populateCard(deck[idx]);
+  cardEl.classList.remove('slide-from-right','slide-from-left','slide-to-left','slide-to-right','dragging');
+  cardEl.style.transform = ''; cardEl.style.opacity = '';
+  if (direction === 1) { void cardEl.offsetWidth; cardEl.classList.add('slide-from-right'); }
+  else if (direction === -1) { void cardEl.offsetWidth; cardEl.classList.add('slide-from-left'); }
+  updateProgress();
+}
+
+function updateProgress() {
+  const total = deck.length, current = total > 0 ? idx + 1 : 0;
+  document.getElementById('prog-label').textContent = total > 0 ? `${current} of ${total}` : '0 of 0';
+  document.getElementById('prog-fill').style.width = total > 0 ? `${Math.round((current/total)*100)}%` : '0%';
+  document.getElementById('filtered-label').textContent = activeTag ? `#${activeTag}` : `${DATA.length} total`;
+}
+
+function go(dir) {
+  if (deck.length === 0 || navigating) return;
+  navigating = true;
+  cardEl.classList.remove('slide-from-right','slide-from-left');
+  cardEl.classList.add(dir === 1 ? 'slide-to-left' : 'slide-to-right');
+  setTimeout(() => { idx = ((idx + dir) + deck.length) % deck.length; navigating = false; renderCard(dir); }, 280);
+}
+
+function toggleAnswer() {
+  answerOpen = !answerOpen;
+  document.getElementById('answer-wrap').className = 'answer-wrap' + (answerOpen ? ' open' : '');
+  stageEl.classList.toggle('expanded', answerOpen);
+  const rb = document.getElementById('reveal-btn');
+  rb.className = 'reveal-btn' + (answerOpen ? ' active' : '');
+  rb.innerHTML = answerOpen
+    ? '<i class="ti ti-eye-off"></i> Hide answer <i class="ti ti-chevron-down" style="font-size:12px;transform:rotate(180deg);display:inline-block"></i>'
+    : '<i class="ti ti-eye"></i> Show answer <i class="ti ti-chevron-down" style="font-size:12px"></i>';
+}
+
+function filterTag(t) {
+  activeTag = activeTag === t ? null : t;
+  buildDeck(); idx = 0; document.getElementById('search').value = ''; searchQuery = ''; renderCard(0);
+}
+
+function onSearch() {
+  searchQuery = document.getElementById('search').value.toLowerCase().trim();
+  activeTag = null; buildDeck(); idx = 0; renderCard(0);
+}
+
+function exportCards() {
+  const now = new Date();
+  const pad = n => String(n).padStart(2,'0');
+  const dateStr = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+  const timeStr = `${pad(now.getHours())}${pad(now.getMinutes())}`;
+  const hash = Math.random().toString(36).slice(2,6);
+  const filename = `qa-cards-${dateStr}-${timeStr}-${hash}`;
+  const payload = JSON.stringify({ _meta: { exported: now.toISOString(), filename, count: DATA.length }, cards: DATA }, null, 2);
+  const btn = document.getElementById('export-btn');
+  const reset = () => { btn.classList.remove('copied'); btn.innerHTML = '<i class="ti ti-clipboard"></i><span class="label"> Copy Q&As</span>'; };
+  navigator.clipboard.writeText(payload).then(() => {
+    btn.classList.add('copied'); btn.innerHTML = '<i class="ti ti-check"></i><span class="label"> Copied!</span>';
+    setTimeout(reset, 2500);
+  }).catch(() => {
+    const ta = document.createElement('textarea'); ta.value = payload; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+    btn.classList.add('copied'); btn.innerHTML = '<i class="ti ti-check"></i><span class="label"> Copied!</span>';
+    setTimeout(reset, 2500);
+  });
+}
+
+function openChangelog() { document.getElementById('changelog-modal').classList.add('open'); }
+function openAdd() {
+  ['add-category','add-question','add-answer','add-tags'].forEach(id => document.getElementById(id).value = '');
+  ['add-question','add-answer'].forEach(id => { document.getElementById(id).style.height = ''; });
+  document.getElementById('add-modal').classList.add('open');
+}
+function saveAdd() {
+  const cat = document.getElementById('add-category').value.trim();
+  const q = document.getElementById('add-question').value.trim();
+  const a = document.getElementById('add-answer').value.trim();
+  const tags = document.getElementById('add-tags').value.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+  if (!q) { document.getElementById('add-question').focus(); return; }
+  DATA.push({ category: cat || 'General', q, a, tags });
+  saveData(); closeModal('add-modal'); buildDeck(); idx = deck.length - 1; renderCard(1);
+}
+function openManage() {
+  const item = deck[idx];
+  document.getElementById('edit-category').value = item.category;
+  document.getElementById('edit-question').value = item.q;
+  document.getElementById('edit-answer').value = item.a;
+  document.getElementById('edit-tags').value = item.tags.join(', ');
+  ['edit-question','edit-answer'].forEach(id => { document.getElementById(id).style.height = ''; });
+  document.getElementById('delete-confirm').classList.remove('show');
+  document.getElementById('manage-modal').classList.add('open');
+}
+function saveEdit() {
+  const item = deck[idx], dataIdx = DATA.indexOf(item);
+  if (dataIdx === -1) return;
+  const cat = document.getElementById('edit-category').value.trim();
+  const q = document.getElementById('edit-question').value.trim();
+  const a = document.getElementById('edit-answer').value.trim();
+  const tags = document.getElementById('edit-tags').value.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+  if (!q) { document.getElementById('edit-question').focus(); return; }
+  DATA[dataIdx] = { category: cat || 'General', q, a, tags };
+  saveData(); closeModal('manage-modal'); buildDeck(); renderCard(0);
+}
+function promptDelete() { document.getElementById('delete-confirm').classList.add('show'); }
+function cancelDelete() { document.getElementById('delete-confirm').classList.remove('show'); }
+function confirmDelete() {
+  const dataIdx = DATA.indexOf(deck[idx]);
+  if (dataIdx !== -1) DATA.splice(dataIdx, 1);
+  saveData(); closeModal('manage-modal'); buildDeck();
+  if (idx >= deck.length) idx = Math.max(0, deck.length - 1);
+  renderCard(0);
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
+});
+
+document.querySelectorAll('.resize-handle').forEach(handle => {
+  const targetId = handle.dataset.target;
+  let startY = 0, startH = 0, dragging = false;
+  handle.addEventListener('mousedown', e => {
+    e.preventDefault();
+    const ta = document.getElementById(targetId);
+    startY = e.clientY; startH = ta.offsetHeight; dragging = true;
+    document.body.style.cursor = 'ns-resize'; document.body.style.userSelect = 'none';
+  });
+  handle.addEventListener('touchstart', e => {
+    const ta = document.getElementById(targetId);
+    startY = e.touches[0].clientY; startH = ta.offsetHeight; dragging = true;
+  }, { passive: true });
+  window.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    const ta = document.getElementById(targetId);
+    ta.style.height = Math.max(60, startH + (e.clientY - startY)) + 'px';
+  });
+  window.addEventListener('touchmove', e => {
+    if (!dragging) return;
+    const ta = document.getElementById(targetId);
+    ta.style.height = Math.max(60, startH + (e.touches[0].clientY - startY)) + 'px';
+  }, { passive: true });
+  const stop = () => { if (!dragging) return; dragging = false; document.body.style.cursor = ''; document.body.style.userSelect = ''; };
+  window.addEventListener('mouseup', stop);
+  window.addEventListener('touchend', stop);
+});
+
+const hintsEl = document.getElementById('hint-chips');
+HINTS.forEach(h => {
+  const chip = document.createElement('span'); chip.className = 'hint-chip'; chip.textContent = h;
+  chip.onclick = () => { document.getElementById('search').value = h; onSearch(); };
+  hintsEl.appendChild(chip);
+});
+
+let startX = 0, isDragging = false, dragX = 0;
+cardEl.addEventListener('mousedown', e => {
+  if (e.target.closest('button') || e.target.closest('.tag')) return;
+  startX = e.clientX; isDragging = true; dragX = 0;
+  cardEl.classList.remove('slide-from-right','slide-from-left','slide-to-left','slide-to-right');
+  cardEl.classList.add('dragging');
+});
+window.addEventListener('mousemove', e => {
+  if (!isDragging) return;
+  dragX = e.clientX - startX;
+  cardEl.style.transform = `translateX(${dragX}px) rotate(${dragX * 0.02}deg)`;
+  cardEl.style.opacity = String(1 - Math.min(Math.abs(dragX) / 300, 0.4));
+});
+window.addEventListener('mouseup', () => {
+  if (!isDragging) return;
+  isDragging = false; cardEl.classList.remove('dragging');
+  if (Math.abs(dragX) > 80) { go(dragX < 0 ? 1 : -1); }
+  else { cardEl.style.transform = ''; cardEl.style.opacity = ''; }
+  dragX = 0;
+});
+cardEl.addEventListener('touchstart', e => {
+  if (e.target.closest('button') || e.target.closest('.tag')) return;
+  startX = e.touches[0].clientX; dragX = 0;
+  cardEl.classList.remove('slide-from-right','slide-from-left','slide-to-left','slide-to-right');
+}, { passive: true });
+cardEl.addEventListener('touchmove', e => {
+  dragX = e.touches[0].clientX - startX;
+  cardEl.style.transform = `translateX(${dragX}px) rotate(${dragX * 0.02}deg)`;
+  cardEl.style.opacity = String(1 - Math.min(Math.abs(dragX) / 300, 0.4));
+}, { passive: true });
+cardEl.addEventListener('touchend', () => {
+  if (Math.abs(dragX) > 60) { go(dragX < 0 ? 1 : -1); }
+  else { cardEl.style.transform = ''; cardEl.style.opacity = ''; }
+  dragX = 0;
+});
+
+renderCard(0);
+</script>
+</body>
+</html>
